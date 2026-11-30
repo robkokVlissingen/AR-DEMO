@@ -338,11 +338,15 @@ async function loadNearbyFeatures(){
         bgtFeatures =
             data.features || [];
 
-        console.log(
-            "BGT Features:",
-            bgtFeatures.length
-        );
-
+        document.getElementById("status").innerHTML =
+`
+GPS:<br>
+${currentLatitude?.toFixed(6)},
+${currentLongitude?.toFixed(6)}
+<br><br>
+BGT Features:
+${bgtFeatures.length}
+`;
     }
     catch(error){
 
