@@ -179,4 +179,271 @@ async function startCamera(){
             .getElementById("viewDiv")
             .style.display = "none";
 
-  
+    }
+    catch(error){
+
+        console.error(error);
+
+        alert(
+            "Camera kon niet worden geopend"
+        );
+    }
+
+}
+
+document
+.getElementById("startCamera")
+.addEventListener(
+    "click",
+    startCamera
+);
+
+document
+.getElementById("showMap")
+.addEventListener(
+    "click",
+    function(){
+
+        document
+            .getElementById("camera")
+            .style.display = "none";
+
+        document
+            .getElementById("viewDiv")
+            .style.display = "block";
+
+    }
+);
+
+navigator.geolocation.watchPosition(
+
+    function(position){
+
+        currentLatitude =
+            position.coords.latitude;
+
+        currentLongitude =
+            position.coords.longitude;
+
+        const accuracy =
+            position.coords.accuracy;
+
+        document
+        .getElementById("status")
+        .innerHTML =
+
+            "GPS:<br>" +
+
+            currentLatitude.toFixed(6) +
+
+            ", " +
+
+            currentLongitude.toFixed(6) +
+
+            "<br><br>Nauwkeurigheid: " +
+
+            accuracy.toFixed(1) +
+
+            " meter";
+
+    },
+
+    function(error){
+
+        console.error(error);
+
+    },
+
+    {
+        enableHighAccuracy:true
+    }
+
+);
+
+/* ==========================
+   Overlay Canvas
+========================== */
+
+const canvas =
+document.getElementById("overlay");
+
+const ctx =
+canvas.getContext("2d");
+
+let bgtFeatures = [];
+
+function resizeCanvas(){
+
+    canvas.width =
+        window.innerWidth;
+
+    canvas.height =
+        window.innerHeight;
+
+}
+
+window.addEventListener(
+    "resize",
+    resizeCanvas
+);
+
+resizeCanvas();
+
+/* ==========================
+   Lokale BGT Features
+========================== */
+
+async function loadNearbyFeatures(){
+
+    if(
+        currentLatitude === null ||
+        currentLongitude === null
+    ){
+        return;
+    }
+
+    try{
+
+        const xmin =
+            currentLongitude - 0.001;
+
+        const ymin =
+            currentLatitude - 0.001;
+
+        const xmax =
+            currentLongitude + 0.001;
+
+        const ymax =
+            currentLatitude + 0.001;
+
+        const geometry =
+            `${xmin},${ymin},${xmax},${ymax}`;
+
+        const url =
+        "https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0/query?" +
+        "geometry=" + geometry +
+        "&geometryType=esriGeometryEnvelope" +
+        "&inSR=4326" +
+        "&spatialRel=esriSpatialRelIntersects" +
+        "&returnGeometry=true" +
+        "&outFields=*" +
+        "&f=json";
+
+        const response =
+            await fetch(url);
+
+        const data =
+            await response.json();
+
+        bgtFeatures =
+            data.features || [];
+
+        console.log(
+            "BGT Features:",
+            bgtFeatures.length
+        );
+
+    }
+    catch(error){
+
+        console.error(error);
+
+    }
+
+}
+
+/* ==========================
+   Tekenen
+========================== */
+
+function drawFeatures(){
+
+    ctx.clearRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.strokeStyle = "lime";
+
+    ctx.lineWidth = 2;
+
+    bgtFeatures.forEach((feature)=>{
+
+        if(
+            !feature.geometry ||
+            !feature.geometry.paths
+        ){
+            return;
+        }
+
+        const path =
+            feature.geometry.paths[0];
+
+        if(path.length < 2){
+            return;
+        }
+
+        ctx.beginPath();
+
+        path.forEach((point,index)=>{
+
+            const x =
+                (Math.abs(point[0]) % 1) *
+                canvas.width;
+
+            const y =
+                (Math.abs(point[1]) % 1) *
+                canvas.height;
+
+            if(index === 0){
+
+                ctx.moveTo(x,y);
+
+            }
+            else{
+
+                ctx.lineTo(x,y);
+
+            }
+
+        });
+
+        ctx.stroke();
+
+    });
+
+}
+
+/* ==========================
+   Renderloop
+========================== */
+
+function animate(){
+
+    drawFeatures();
+
+    requestAnimationFrame(
+        animate
+    );
+
+}
+
+animate();
+
+/* ==========================
+   Auto refresh
+========================== */
+
+loadNearbyFeatures();
+
+setInterval(
+    loadNearbyFeatures,
+    10000
+);
+
+</script>
+
+</body>
+</html>
