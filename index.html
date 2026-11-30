@@ -308,13 +308,17 @@ function(error){
 
 );
 
-/* Testlijn op overlay */
+/* ===========================
+   Overlay Canvas
+=========================== */
 
 const canvas =
 document.getElementById("overlay");
 
 const ctx =
 canvas.getContext("2d");
+
+let bgtFeatures = [];
 
 function resizeCanvas(){
 
@@ -327,13 +331,56 @@ function resizeCanvas(){
 }
 
 window.addEventListener(
-"resize",
-resizeCanvas
+    "resize",
+    resizeCanvas
 );
 
 resizeCanvas();
 
-function drawTestLine(){
+/* ===========================
+   BGT ophalen
+=========================== */
+
+async function loadNearbyFeatures(){
+
+    try{
+
+        const url =
+        "https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0/query?" +
+        "where=1%3D1" +
+        "&returnGeometry=true" +
+        "&outFields=*" +
+        "&f=json" +
+        "&resultRecordCount=100";
+
+        const response =
+            await fetch(url);
+
+        const data =
+            await response.json();
+
+        bgtFeatures =
+            data.features || [];
+
+        console.log(
+            "BGT Features:",
+            bgtFeatures.length
+        );
+
+    }
+    catch(error){
+
+        console.error(error);
+
+    }
+
+}
+
+/* ===========================
+   Tekenen
+=========================== */
+
+function drawFeatures(){
 
     ctx.clearRect(
         0,
@@ -344,29 +391,88 @@ function drawTestLine(){
 
     ctx.strokeStyle = "lime";
 
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 2;
 
-    ctx.beginPath();
+    bgtFeatures.forEach((feature,index)=>{
 
-    ctx.moveTo(
-        canvas.width/2 - 150,
-        canvas.height/2
-    );
+        if(
+            !feature.geometry ||
+            !feature.geometry.paths
+        ){
+            return;
+        }
 
-    ctx.lineTo(
-        canvas.width/2 + 150,
-        canvas.height/2
-    );
+        const path =
+            feature.geometry.paths[0];
 
-    ctx.stroke();
+        if(path.length < 2){
+            return;
+        }
+
+        ctx.beginPath();
+
+        path.forEach((point,i)=>{
+
+            /*
+             * DEMO PROJECTIE
+             *
+             * Nog niet GIS-correct.
+             * Alleen om data zichtbaar
+             * te krijgen.
+             */
+
+            const x =
+                (point[0] % 1000) *
+                2;
+
+            const y =
+                (point[1] % 1000) *
+                2;
+
+            if(i===0){
+
+                ctx.moveTo(x,y);
+
+            }else{
+
+                ctx.lineTo(x,y);
+
+            }
+
+        });
+
+        ctx.stroke();
+
+    });
 
 }
 
-setInterval(
-drawTestLine,
-100
-);
+/* ===========================
+   Renderloop
+=========================== */
 
+function animate(){
+
+    drawFeatures();
+
+    requestAnimationFrame(
+        animate
+    );
+
+}
+
+animate();
+
+/* ===========================
+   Iedere 10 sec verversen
+=========================== */
+
+loadNearbyFeatures();
+
+setInterval(
+    loadNearbyFeatures,
+    10000
+);
 </script>
 
 </body>
