@@ -1,8 +1,12 @@
 <!DOCTYPE html>
 <html>
+
 <head>
+
 <meta charset="utf-8">
-<title>BGT Test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>BGT AR Demo</title>
 
 <link rel="stylesheet"
 href="https://js.arcgis.com/4.31/esri/themes/light/main.css">
@@ -14,18 +18,34 @@ href="https://js.arcgis.com/4.31/esri/themes/light/main.css">
 html,
 body,
 #viewDiv{
-width:100%;
-height:100%;
-margin:0;
-padding:0;
+    margin:0;
+    padding:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
 }
 
-#testButton{
-position:absolute;
-top:20px;
-left:70px;
-z-index:999;
-padding:10px;
+#startCamera{
+    position:absolute;
+    top:20px;
+    left:70px;
+    z-index:1000;
+    padding:12px;
+    background:white;
+    border:1px solid #999;
+    cursor:pointer;
+    font-size:14px;
+}
+
+#camera{
+    display:none;
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    z-index:500;
 }
 
 </style>
@@ -34,9 +54,16 @@ padding:10px;
 
 <body>
 
-<button id="testButton">
-Test BGT
+<button id="startCamera">
+Start Camera
 </button>
+
+<video
+id="camera"
+autoplay
+playsinline
+muted>
+</video>
 
 <div id="viewDiv"></div>
 
@@ -44,43 +71,76 @@ Test BGT
 
 require([
 "esri/Map",
-"esri/views/MapView"
-], function(Map, MapView){
+"esri/views/MapView",
+"esri/layers/FeatureLayer"
+], function(
+Map,
+MapView,
+FeatureLayer
+){
 
 const map = new Map({
-basemap:"satellite"
+    basemap:"satellite"
 });
 
+const bgtLayer = new FeatureLayer({
+    url:"https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0",
+    opacity:0.8
+});
+
+map.add(bgtLayer);
+
 const view = new MapView({
-container:"viewDiv",
-map:map,
-center:[3.61,51.50],
-zoom:17
+    container:"viewDiv",
+    map:map,
+    center:[3.61,51.50],
+    zoom:18
+});
+
 });
 
 document
-.getElementById('testButton')
+.getElementById('startCamera')
 .onclick = async () => {
 
-const url =
-'https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0/query?where=1%3D1&returnCountOnly=true&f=json';
+    try{
 
-const response =
-await fetch(url);
+        const stream =
+        await navigator.mediaDevices.getUserMedia({
+            video:{
+                facingMode:"environment"
+            }
+        });
 
-const data =
-await response.json();
+        const video =
+        document.getElementById('camera');
 
-alert(
-'Objecten gevonden: '
-+ data.count
-);
+        video.srcObject = stream;
+
+        video.style.display = 'block';
+
+        alert(
+        'Camera gestart'
+        );
+
+    }
+    catch(error){
+
+        console.error(error);
+
+        alert(
+        'Camera kon niet worden geopend'
+        );
+
+    }
 
 };
 
-});
-
 </script>
+
+</body>
+
+</html>
 
 </body>
 </html>
