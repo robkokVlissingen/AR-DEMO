@@ -1,56 +1,45 @@
 <!DOCTYPE html>
 <html lang="nl">
-
 <head>
-
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>BGT AR Demo</title>
 
 <link rel="stylesheet"
-href="https://js.arcgis.com/4.31/esri/themes/light/main.css">
+      href="https://js.arcgis.com/4.31/esri/themes/light/main.css">
 
 <script src="https://js.arcgis.com/4.31/"></script>
 
 <style>
 
-html,
-body{
+html,body{
     margin:0;
     padding:0;
     width:100%;
     height:100%;
     overflow:hidden;
-    background:black;
 }
 
 #viewDiv{
     position:absolute;
-    top:0;
-    left:0;
-    width:100vw;
-    height:100vh;
+    inset:0;
     z-index:10;
 }
 
 #camera{
     display:none;
-    position:fixed;
-    top:0;
-    left:0;
-    width:100vw;
-    height:100vh;
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
     object-fit:cover;
     z-index:20;
 }
 
 #overlay{
-    position:fixed;
-    top:0;
-    left:0;
-    width:100vw;
-    height:100vh;
+    position:absolute;
+    inset:0;
     z-index:30;
     pointer-events:none;
 }
@@ -58,66 +47,45 @@ body{
 #startCamera{
     position:absolute;
     top:20px;
-    left:70px;
+    left:20px;
     z-index:1000;
-    padding:12px;
-    background:white;
-    border:1px solid #999;
-    border-radius:8px;
-    cursor:pointer;
+    padding:10px;
 }
 
 #showMap{
     position:absolute;
     top:20px;
-    left:210px;
+    left:140px;
     z-index:1000;
-    padding:12px;
-    background:white;
-    border:1px solid #999;
-    border-radius:8px;
-    cursor:pointer;
+    padding:10px;
 }
 
 #status{
     position:absolute;
-    bottom:20px;
     left:20px;
-    z-index:1000;
-    background:rgba(0,0,0,0.7);
+    bottom:20px;
+    background:rgba(0,0,0,.75);
     color:white;
-    padding:12px;
-    border-radius:8px;
-    min-width:250px;
-    font-family:Arial, sans-serif;
-    font-size:13px;
+    padding:10px;
+    z-index:1000;
+    font-family:Arial;
+    max-width:320px;
 }
 
 </style>
-
 </head>
 
 <body>
 
-<button id="startCamera">
-Start Camera
-</button>
+<button id="startCamera">Start Camera</button>
+<button id="showMap">Toon Kaart</button>
 
-<button id="showMap">
-Toon Kaart
-</button>
-
-<video
-id="camera"
-autoplay
-playsinline
-muted>
-</video>
+<video id="camera" autoplay playsinline muted></video>
 
 <canvas id="overlay"></canvas>
 
 <div id="status">
-GPS: onbekend
+Initialiseren...
 </div>
 
 <div id="viewDiv"></div>
@@ -131,22 +99,17 @@ require([
     "esri/Map",
     "esri/views/MapView",
     "esri/layers/FeatureLayer"
-], function(
-    Map,
-    MapView,
-    FeatureLayer
-){
+], function(Map, MapView, FeatureLayer){
 
     const map = new Map({
         basemap:"satellite"
     });
 
-    const bgtLayer = new FeatureLayer({
-        url:"https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0",
-        opacity:0.8
+    const layer = new FeatureLayer({
+        url:"https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0"
     });
 
-    map.add(bgtLayer);
+    map.add(layer);
 
     new MapView({
         container:"viewDiv",
@@ -157,7 +120,41 @@ require([
 
 });
 
-async function startCamera(){
+navigator.geolocation.watchPosition(
+
+position => {
+
+    currentLatitude =
+        position.coords.latitude;
+
+    currentLongitude =
+        position.coords.longitude;
+
+    document.getElementById("status").innerHTML =
+        "GPS:<br>" +
+        currentLatitude.toFixed(6) +
+        ", " +
+        currentLongitude.toFixed(6);
+
+},
+
+error => {
+
+    document.getElementById("status").innerHTML =
+        "GPS fout: " +
+        error.message;
+
+},
+
+{
+    enableHighAccuracy:true
+}
+
+);
+
+document
+.getElementById("startCamera")
+.addEventListener("click", async () => {
 
     try{
 
@@ -180,153 +177,36 @@ async function startCamera(){
             .style.display = "none";
 
     }
-    catch(error){
+    catch(err){
 
-        console.error(error);
+        alert(err.message);
 
-        alert(
-            "Camera kon niet worden geopend"
-        );
     }
 
-}
-
-document
-.getElementById("startCamera")
-.addEventListener(
-    "click",
-    startCamera
-);
+});
 
 document
 .getElementById("showMap")
-.addEventListener(
-    "click",
-    function(){
+.addEventListener("click", () => {
 
-        document
-            .getElementById("camera")
-            .style.display = "none";
+    document
+        .getElementById("viewDiv")
+        .style.display = "block";
 
-        document
-            .getElementById("viewDiv")
-            .style.display = "block";
+    document
+        .getElementById("camera")
+        .style.display = "none";
 
-    }
-);
+});
 
-navigator.geolocation.watchPosition(
-
-    function(position){
-
-        currentLatitude =
-            position.coords.latitude;
-
-        currentLongitude =
-            position.coords.longitude;
-
-        const accuracy =
-            position.coords.accuracy;
-
-        document
-        .getElementById("status")
-        .innerHTML =
-
-            "GPS:<br>" +
-
-            currentLatitude.toFixed(6) +
-
-            ", " +
-
-            currentLongitude.toFixed(6) +
-
-            "<br><br>Nauwkeurigheid: " +
-
-            accuracy.toFixed(1) +
-
-            " meter";
-
-    },
-
-    function(error){
-
-        console.error(error);
-
-    },
-
-    {
-        enableHighAccuracy:true
-    }
-
-);
-
-/* ==========================
-   Overlay Canvas
-========================== */
-
-const canvas =
-document.getElementById("overlay");
-
-const ctx =
-canvas.getContext("2d");
-
-let bgtFeatures = [];
-
-function resizeCanvas(){
-
-    canvas.width =
-        window.innerWidth;
-
-    canvas.height =
-        window.innerHeight;
-
-}
-
-window.addEventListener(
-    "resize",
-    resizeCanvas
-);
-
-resizeCanvas();
-
-/* ==========================
-   Lokale BGT Features
-========================== */
-
-async function loadNearbyFeatures(){
-
-    if(
-        currentLatitude === null ||
-        currentLongitude === null
-    ){
-        return;
-    }
+async function testBGT(){
 
     try{
 
-        const xmin =
-            currentLongitude - 0.001;
-
-        const ymin =
-            currentLatitude - 0.001;
-
-        const xmax =
-            currentLongitude + 0.001;
-
-        const ymax =
-            currentLatitude + 0.001;
-
-        const geometry =
-            `${xmin},${ymin},${xmax},${ymax}`;
-
         const url =
-        "https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0/query?" +
-        "geometry=" + geometry +
-        "&geometryType=esriGeometryEnvelope" +
-        "&inSR=4326" +
-        "&spatialRel=esriSpatialRelIntersects" +
-        "&returnGeometry=true" +
-        "&outFields=*" +
+        "https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0/query" +
+        "?where=1=1" +
+        "&returnCountOnly=true" +
         "&f=json";
 
         const response =
@@ -335,117 +215,21 @@ async function loadNearbyFeatures(){
         const data =
             await response.json();
 
-        bgtFeatures =
-            data.features || [];
+        document.getElementById("status").innerHTML +=
+            "<br><br>BGT totaal: " +
+            data.count;
 
-        document.getElementById("status").innerHTML =
-`
-GPS:<br>
-${currentLatitude?.toFixed(6)},
-${currentLongitude?.toFixed(6)}
-<br><br>
-BGT Features:
-${bgtFeatures.length}
-`;
     }
-    catch(error){
+    catch(ex){
 
-        console.error(error);
+        document.getElementById("status").innerHTML +=
+            "<br><br>Query fout";
 
     }
 
 }
 
-/* ==========================
-   Tekenen
-========================== */
-
-function drawFeatures(){
-
-    ctx.clearRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-    );
-
-    ctx.strokeStyle = "lime";
-
-    ctx.lineWidth = 2;
-
-    bgtFeatures.forEach((feature)=>{
-
-        if(
-            !feature.geometry ||
-            !feature.geometry.paths
-        ){
-            return;
-        }
-
-        const path =
-            feature.geometry.paths[0];
-
-        if(path.length < 2){
-            return;
-        }
-
-        ctx.beginPath();
-
-        path.forEach((point,index)=>{
-
-            const x =
-                (Math.abs(point[0]) % 1) *
-                canvas.width;
-
-            const y =
-                (Math.abs(point[1]) % 1) *
-                canvas.height;
-
-            if(index === 0){
-
-                ctx.moveTo(x,y);
-
-            }
-            else{
-
-                ctx.lineTo(x,y);
-
-            }
-
-        });
-
-        ctx.stroke();
-
-    });
-
-}
-
-/* ==========================
-   Renderloop
-========================== */
-
-function animate(){
-
-    drawFeatures();
-
-    requestAnimationFrame(
-        animate
-    );
-
-}
-
-animate();
-
-/* ==========================
-   Auto refresh
-========================== */
-
-loadNearbyFeatures();
-
-setInterval(
-    loadNearbyFeatures,
-    10000
-);
+testBGT();
 
 </script>
 
