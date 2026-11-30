@@ -1,59 +1,86 @@
 <!DOCTYPE html>
 <html>
-
 <head>
-    <meta charset="utf-8">
+<meta charset="utf-8">
+<title>BGT Test</title>
 
-    <title>Klimaat AR Demo</title>
+<link rel="stylesheet"
+href="https://js.arcgis.com/4.31/esri/themes/light/main.css">
 
-    <link rel="stylesheet"
-          href="https://js.arcgis.com/4.31/esri/themes/light/main.css">
+<script src="https://js.arcgis.com/4.31/"></script>
 
-    <script src="https://js.arcgis.com/4.31/"></script>
+<style>
 
-    <style>
+html,
+body,
+#viewDiv{
+width:100%;
+height:100%;
+margin:0;
+padding:0;
+}
 
-        html,
-        body,
-        #viewDiv{
+#testButton{
+position:absolute;
+top:20px;
+left:70px;
+z-index:999;
+padding:10px;
+}
 
-            margin:0;
-            padding:0;
-
-            width:100%;
-            height:100%;
-        }
-
-    </style>
+</style>
 
 </head>
 
 <body>
+
+<button id="testButton">
+Test BGT
+</button>
 
 <div id="viewDiv"></div>
 
 <script>
 
 require([
-    "esri/WebMap",
-    "esri/views/MapView"
-], function (WebMap, MapView) {
+"esri/Map",
+"esri/views/MapView"
+], function(Map, MapView){
 
-    const webmap = new WebMap({
-        portalItem: {
-            id: "c6456d1ddb5f495db948a688612e8dc6"
-        }
-    });
+const map = new Map({
+basemap:"satellite"
+});
 
-    const view = new MapView({
-        container: "viewDiv",
-        map: webmap
-    });
+const view = new MapView({
+container:"viewDiv",
+map:map,
+center:[3.61,51.50],
+zoom:17
+});
+
+document
+.getElementById('testButton')
+.onclick = async () => {
+
+const url =
+'https://services-eu1.arcgis.com/FknSSWaUG0RkzFeZ/arcgis/rest/services/BGTlijnen/FeatureServer/0/query?where=1%3D1&returnCountOnly=true&f=json';
+
+const response =
+await fetch(url);
+
+const data =
+await response.json();
+
+alert(
+'Objecten gevonden: '
++ data.count
+);
+
+};
 
 });
 
 </script>
 
 </body>
-
 </html>
